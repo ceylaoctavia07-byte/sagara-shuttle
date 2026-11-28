@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="id"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}Sagara Shuttle{% endblock %} | Sagara Shuttle</title>
+{% include '_tw_public.html' %}
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased min-h-screen flex flex-col">
+{% set ep = request.endpoint %}
+{% macro nav(to, label, active) %}<a class="font-label text-label-lg py-1 {{ 'text-light-primary border-b-2 border-light-primary' if active else 'text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change' }}" {% if active %}aria-current="page"{% endif %} href="{{ to }}">{{ label }}</a>{% endmacro %}
+<header class="sticky top-0 z-30 bg-light-surface/95 border-b border-light-outline-variant">
+  <div class="max-w-7xl mx-auto px-gutter-xl h-20 flex items-center justify-between gap-gutter-lg">
+    <a class="flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary rounded" href="{{ url_for('home') }}">
+      <span class="w-9 h-9 rounded bg-light-primary text-light-on-primary flex items-center justify-center"><span aria-hidden="true" class="material-symbols-outlined text-title-md">directions_bus</span></span>
+      <div class="flex flex-col"><span class="font-headline text-title-md text-light-on-surface leading-none">Sagara Shuttle</span><span class="font-label text-label-sm text-light-on-surface-variant">Bandung — Pangandaran</span></div>
+    </a>
+    <nav aria-label="Navigasi utama" class="hidden md:flex items-center gap-gutter-xl">
+      {{ nav(url_for('home'), 'Beranda', ep == 'home') }}
+      {{ nav(url_for('jadwal'), 'Jadwal & Kursi', ep in ('jadwal', 'pesan')) }}
+      {{ nav(url_for('cek'), 'Cek E-Tiket', ep in ('cek', 'reservasi', 'bayar', 'berhasil', 'dibatalkan')) }}
+      {{ nav(url_for('ketentuan'), 'Ketentuan', ep == 'ketentuan') }}
+    </nav>
+    <div class="flex items-center gap-gutter-md">
+      {% if akun %}
+        <span class="hidden lg:inline font-label text-label-lg text-light-on-surface-variant">{{ akun.nama }}</span>
+        <a class="font-label text-label-lg text-light-primary" href="{{ url_for('keluar') }}">Keluar</a>
+      {% else %}
+        <a class="hidden sm:inline font-label text-label-lg text-light-primary" href="{{ url_for('masuk') }}">Masuk</a>
+        <a class="hidden sm:inline font-label text-label-lg text-light-primary" href="{{ url_for('daftar') }}">Daftar</a>
+      {% endif %}
+      <a class="{{ UI.btn }}" href="{{ url_for('jadwal') }}">Pesan Tiket</a>
+    </div>
+  </div>
+</header>
+<main class="flex-1">
+  {% with msgs = get_flashed_messages(with_categories=true) %}{% if msgs %}
+  <div class="max-w-7xl mx-auto px-gutter-xl pt-gutter-lg flex flex-col gap-gutter-sm">
+    {% for c, m in msgs %}<div role="alert" class="px-gutter-md py-gutter-sm rounded font-body text-body-md {{ 'bg-success-container text-success' if c == 'ok' else 'bg-light-error-container text-light-on-error-container' }}">{{ m }}</div>{% endfor %}
+  </div>{% endif %}{% endwith %}
+  {% block content %}{% endblock %}
+</main>
+<footer class="bg-light-surface-container-low border-t border-light-outline-variant">
+  <div class="max-w-7xl mx-auto px-gutter-xl py-gutter-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-gutter-lg">
+    <div class="flex flex-col gap-gutter-xs"><span class="font-headline text-title-md">Sagara Shuttle</span>
+      <span class="font-body text-body-md text-light-on-surface-variant">Layanan shuttle Bandung – Pangandaran. Seluruh data adalah simulasi (fiktif), bukan jadwal atau harga sungguhan.</span></div>
+    <div class="flex flex-wrap items-center gap-gutter-lg font-body text-body-md text-light-on-surface-variant">
+      <a class="hover:text-light-on-surface" href="{{ url_for('jadwal') }}">Jadwal Keberangkatan</a>
+      <a class="hover:text-light-on-surface" href="{{ url_for('cek') }}">Cek E-Tiket</a>
+      <a class="hover:text-light-on-surface" href="{{ url_for('ketentuan') }}">Ketentuan Booking</a>
+      <a class="hover:text-light-on-surface" href="{{ url_for('admin_masuk') }}">Admin</a>
+    </div>
+  </div>
+</footer>
+</body></html>

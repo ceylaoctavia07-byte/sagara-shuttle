@@ -1,0 +1,16 @@
+{% extends "base_public.html" %}{% block title %}Cek E-Tiket & Pesanan{% endblock %}
+{% block content %}
+<div class="max-w-3xl mx-auto px-gutter-xl py-gutter-xl flex flex-col gap-gutter-lg">
+  <div><h1 class="font-headline text-headline-lg">Cek e-tiket dan pesanan</h1><p class="font-body text-body-md text-light-on-surface-variant">Masukkan kode booking (contoh TRV-0001) dan nomor telepon yang dipakai saat memesan.</p></div>
+  <form method="post" class="{{ UI.card }} gap-gutter-lg">
+    <label class="{{ UI.lab }}"><span class="{{ UI.labt }}">Kode booking</span><input class="{{ UI.inp }}" name="kode" placeholder="TRV-0001" required maxlength="12" value="{{ request.form.get('kode', '') }}"></label>
+    <label class="{{ UI.lab }}"><span class="{{ UI.labt }}">Nomor telepon</span><input class="{{ UI.inp }}" name="telp" inputmode="tel" placeholder="081200000001" required value="{{ request.form.get('telp', '') }}"></label>
+    <button class="{{ UI.btn }}" type="submit">Cari Reservasi</button>
+  </form>
+  {% if saya %}<section class="{{ UI.card }}"><h2 class="font-headline text-headline-sm">Pesanan saya</h2>
+    <ul class="flex flex-col divide-y divide-light-outline-variant">{% for s in saya %}
+      <li class="py-gutter-sm flex items-center justify-between gap-gutter-md"><a class="font-mono text-light-primary" href="{{ url_for('reservasi', kode=s.kode_booking) }}">{{ s.kode_booking }}</a>
+        <span class="font-body text-body-md text-light-on-surface-variant">{{ s.tanggal_berangkat|tglpendek }}, {{ s.jam_berangkat|jam }}, kursi {{ s.nomor_kursi }}</span>
+        <span class="{{ UI.ok if s.status == 'AKTIF' else UI.bad }}">{{ s.status }}</span></li>{% endfor %}</ul></section>{% endif %}
+</div>
+{% endblock %}

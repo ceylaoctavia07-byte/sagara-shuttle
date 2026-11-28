@@ -1,0 +1,13 @@
+{% extends "base_public.html" %}{% block title %}Reservasi Dibatalkan{% endblock %}
+{% block content %}
+<div class="max-w-3xl mx-auto px-gutter-xl py-gutter-xl flex flex-col gap-gutter-lg">
+  <div class="flex flex-col gap-gutter-sm"><span class="{{ UI.bad }} self-start">{{ 'Hangus' if r.alasan_batal == 'HANGUS' else 'Dibatalkan pelanggan' }}</span>
+    <h1 class="font-headline text-headline-lg">Reservasi {{ r.kode_booking }} dibatalkan</h1>
+    <p class="font-body text-body-md text-light-on-surface-variant">{% if r.alasan_batal == 'HANGUS' %}Batas waktu pembayaran terlewat sehingga reservasi hangus.{% else %}Reservasi dibatalkan atas permintaan pelanggan.{% endif %} Kursi {{ r.nomor_kursi }} kini tersedia lagi untuk pemesanan lain.</p></div>
+  <section class="{{ UI.card }} gap-gutter-lg">{% include '_ringkas.html' %}
+    <dl class="font-body text-body-md flex flex-col gap-gutter-sm border-t border-light-outline-variant pt-gutter-md">
+      <div class="flex justify-between gap-gutter-md"><dt class="text-light-on-surface-variant">Waktu pembatalan</dt><dd>{{ r.waktu_dibatalkan|waktu }}</dd></div>
+      <div class="flex justify-between gap-gutter-md"><dt class="text-light-on-surface-variant">Status pembayaran</dt><dd><span class="{{ UI.wait if r.status_pembayaran == 'DIKEMBALIKAN' else UI.neutral }}">{{ r.status_pembayaran or '-' }}</span>{% if r.status_pembayaran == 'DIKEMBALIKAN' %} (pengembalian dana simulasi){% endif %}</dd></div></dl></section>
+  <div class="flex flex-wrap gap-gutter-md"><a class="{{ UI.btn }}" href="{{ url_for('jadwal', tanggal=r.tanggal_berangkat.isoformat(), jadwal=r.id_jadwal) }}">Pesan kursi lagi</a><a class="{{ UI.btn2 }}" href="{{ url_for('home') }}">Kembali ke beranda</a></div>
+</div>
+{% endblock %}

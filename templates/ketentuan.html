@@ -1,0 +1,9 @@
+{% extends "base_public.html" %}{% block title %}Ketentuan Booking{% endblock %}
+{% block content %}
+<div class="max-w-4xl mx-auto px-gutter-xl py-gutter-xl flex flex-col gap-gutter-lg">
+  <div><h1 class="font-headline text-headline-lg">Ketentuan booking</h1><p class="font-body text-body-md text-light-on-surface-variant">Berlaku untuk semua reservasi. Data dan pembayaran pada sistem ini adalah simulasi.</p></div>
+  {% for judul, butir in grup %}<section class="{{ UI.card }}"><h2 class="font-headline text-headline-sm">{{ judul }}</h2>
+    <dl class="flex flex-col divide-y divide-light-outline-variant">{% for kode, isi in butir %}<div class="py-gutter-sm grid sm:grid-cols-12 gap-gutter-sm"><dt class="sm:col-span-2 font-mono text-label-lg text-light-primary">{{ kode }}</dt><dd class="sm:col-span-10 font-body text-body-md">{{ isi }}</dd></div>{% endfor %}</dl></section>{% endfor %}
+  <a class="{{ UI.btn }} self-start" href="{{ url_for('jadwal') }}">Lihat jadwal</a>
+</div>
+{% endblock %}

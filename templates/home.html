@@ -1,0 +1,61 @@
+{% extends "base_public.html" %}{% block title %}Travel Bandung ke Pangandaran{% endblock %}
+{% block content %}
+<section class="max-w-7xl mx-auto px-gutter-xl pb-gutter-xl flex flex-col gap-gutter-lg">
+  <div>
+    <h2 class="font-headline text-headline-md">Tujuan perjalananmu</h2>
+    <p class="font-body text-body-md text-light-on-surface-variant">Beberapa tempat yang bisa dikunjungi setelah tiba di Pangandaran.</p>
+  </div>
+  <div class="grid sm:grid-cols-3 gap-gutter-md">
+    {% for foto, judul, ket in [
+      ('pantai-barat.jpg', 'Pantai Barat', 'Pantai utama dengan pasir landai dan ombak tenang.'),
+      ('green-canyon.jpg', 'Green Canyon', 'Susur sungai dengan tebing batu yang hijau.'),
+      ('pantai-senja.jpg', 'Senja di pantai', 'Waktu terbaik untuk berjalan santai di tepi laut.')] %}
+    <figure class="rounded-md overflow-hidden border border-light-outline-variant bg-light-surface-container-lowest">
+      <img src="{{ url_for('static', filename='img/' ~ foto) }}" alt="{{ judul }}" loading="lazy"
+           class="w-full aspect-[4/3] object-cover" onerror="this.style.display='none'">
+      <figcaption class="p-gutter-md">
+        <div class="font-headline text-title-md">{{ judul }}</div>
+        <div class="font-body text-body-md text-light-on-surface-variant">{{ ket }}</div>
+      </figcaption>
+    </figure>
+    {% endfor %}
+  </div>
+</section>
+<section class="max-w-7xl mx-auto px-gutter-xl py-gutter-xl grid md:grid-cols-2 gap-gutter-xl items-center">
+  <div class="flex flex-col gap-gutter-lg">
+    <span class="{{ UI.neutral }} self-start">{{ total_jadwal }} jadwal tersedia</span>
+    <h1 class="font-display text-display-lg text-light-on-surface text-balance">Perjalanan tenang dari Bandung menuju pesisir Pangandaran.</h1>
+    <p class="font-body text-body-md text-light-on-surface-variant">Pilih kursi sendiri, bayar dalam satu jam, dan batalkan kapan saja dengan kode booking. Balita dipangku dan gratis.</p>
+    <div class="flex gap-gutter-xl">
+      <div><div class="font-headline text-headline-md">{{ tarif_min|rupiah }}</div><div class="font-label text-label-sm text-light-on-surface-variant">Tarif mulai dari, per kursi</div></div>
+      <div><div class="font-headline text-headline-md">1 jam</div><div class="font-label text-label-sm text-light-on-surface-variant">Batas waktu bayar</div></div>
+    </div>
+  </div>
+  <div class="rounded-md overflow-hidden border border-light-outline-variant bg-light-surface-container-low">
+    <img alt="Pantai Pangandaran" class="w-full h-96 object-cover" src="https://lh3.googleusercontent.com/aida/ALJJyrCTjBIER_og41Qa7mq94BoHi7iLvI2LwgJRE01rIKG8gECsjf2KczjXF_i7RiVN3tO7ioEAluBMxHq1lHI5eXxC3f6DGW-EAVvGG8amAC7oBoxJoF6kzE0IRH_Rhbri5yZUnOQ7b4IUNqxaW26rKUrcLDL2a_IWyABkKOcjr0ETqP5fwGq0IenQf11zN4CjCck-l566cdIuzqjtdXHNsBiIVohaTzOfoHSu1qRjh15kPQuI835ws53kLv6zAYpmCl8" onerror="this.style.display='none'">
+  </div>
+</section>
+<section class="max-w-7xl mx-auto px-gutter-xl pb-gutter-xl">
+  <form action="{{ url_for('jadwal') }}" method="get" class="{{ UI.card }} md:flex-row md:items-end">
+    <label class="{{ UI.lab }} flex-1"><span class="{{ UI.labt }}">Dari</span><input class="{{ UI.inp }}" value="Bandung" readonly></label>
+    <label class="{{ UI.lab }} flex-1"><span class="{{ UI.labt }}">Ke</span><input class="{{ UI.inp }}" value="Pangandaran" readonly></label>
+    <label class="{{ UI.lab }} flex-1"><span class="{{ UI.labt }}">Tanggal berangkat</span>
+      <select name="tanggal" class="{{ UI.inp }}">{% for t in tanggal %}<option value="{{ t.isoformat() }}">{{ t|tgl }}</option>{% endfor %}</select></label>
+    <button type="submit" class="{{ UI.btn }}">Cari Jadwal</button>
+  </form>
+</section>
+<section class="max-w-7xl mx-auto px-gutter-xl pb-gutter-xl flex flex-col gap-gutter-lg">
+  <div class="flex items-end justify-between gap-gutter-md"><div><h2 class="font-headline text-headline-md">Keberangkatan terdekat</h2><p class="font-body text-body-md text-light-on-surface-variant">Sisa kursi dihitung langsung dari data reservasi.</p></div>
+    <a class="font-label text-label-lg text-light-primary" href="{{ url_for('jadwal') }}">Lihat semua jadwal</a></div>
+  <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md">
+    {% for j in jadwal %}
+    <article class="{{ UI.card }} justify-between h-full">
+      <div class="flex items-start justify-between gap-gutter-sm"><div><div class="font-headline text-headline-sm">{{ j.jam_berangkat|jam }} WIB</div><div class="font-label text-label-md text-light-on-surface-variant">{{ j.tanggal_berangkat|tglpendek }}</div></div>
+        <span class="{{ UI.ok if j.sisa_kursi > 3 else (UI.wait if j.sisa_kursi > 0 else UI.bad) }}">{{ 'Sisa ' ~ j.sisa_kursi if j.sisa_kursi > 0 else 'Penuh' }}</span></div>
+      <p class="font-body text-body-md text-light-on-surface-variant">{{ j.lokasi_asal }} ke {{ j.lokasi_tujuan }}<br>{{ j.nama_armada }} ({{ j.kapasitas_kursi }} kursi)</p>
+      <div class="flex items-center justify-between gap-gutter-sm"><span class="font-headline text-title-md">{{ j.tarif|rupiah }}</span>
+        {% if j.sisa_kursi > 0 %}<a class="{{ UI.btn }}" href="{{ url_for('jadwal', tanggal=j.tanggal_berangkat.isoformat(), jadwal=j.id_jadwal) }}">Pilih Kursi</a>{% endif %}</div>
+    </article>{% else %}<p class="font-body text-body-md text-light-on-surface-variant">Belum ada jadwal.</p>{% endfor %}
+  </div>
+</section>
+{% endblock %}

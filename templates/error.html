@@ -1,0 +1,8 @@
+{% extends "base_public.html" %}{% block title %}Terjadi Kesalahan{% endblock %}
+{% block content %}
+<div class="max-w-3xl mx-auto px-gutter-xl py-gutter-xl flex flex-col gap-gutter-md">
+  <h1 class="font-headline text-headline-lg">{{ judul or 'Terjadi kesalahan' }}</h1>
+  <p class="font-body text-body-md text-light-on-surface-variant">{{ pesan or 'Aplikasi tidak dapat mengakses database saat ini. Periksa koneksi internet dan pengaturan pada file .env, lalu coba lagi.' }}</p>
+  <a class="{{ UI.btn }} self-start" href="{{ url_for('home') }}">Kembali ke beranda</a>
+</div>
+{% endblock %}

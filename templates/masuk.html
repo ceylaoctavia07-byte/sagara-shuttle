@@ -1,0 +1,13 @@
+{% extends "base_public.html" %}{% block title %}Masuk ke akun{% endblock %}
+{% block content %}
+<div class="max-w-5xl mx-auto px-gutter-xl py-gutter-xl grid md:grid-cols-2 gap-gutter-xl items-center">
+  <div class="hidden md:block rounded-md overflow-hidden border border-light-outline-variant bg-light-surface-container-low">
+    <img alt="Pantai Pangandaran" class="w-full h-96 object-cover" src="https://lh3.googleusercontent.com/aida/ALJJyrCZjNAuSjRTQpKVPkLQhvMkSXRVcaRpYl98A6njh98_Td1faOvdz7WhEycVICgeVGY2HJTkzmjlMRnWAyuqDQI_Z50QYmmPRhdqO77R25dHF3PYY0qDwFRyJfFwSQ-BM_xTYrfsh86PDdsWBKwju46HGrOtbzMr3qjtliiM4ztrjPeETOMieeBJQtguehdJFaqZAenOzWgpWDCVLH9S9pRG3sQnUBrwjxoIHIRv59tyd_ZAVTQWHffLtjCw4pXf6fE" onerror="this.style.display='none'"></div>
+  <form method="post" class="{{ UI.card }} gap-gutter-lg"><div><h1 class="font-headline text-headline-md">Masuk ke akun</h1><p class="font-body text-body-md text-light-on-surface-variant">Gunakan nomor telepon dan kata sandi akun Anda.</p></div>
+      <label class="{{ UI.lab }}"><span class="{{ UI.labt }}">Nomor telepon</span><input class="{{ UI.inp }}" name="telp" inputmode="tel" required autocomplete="username"></label>
+      <label class="{{ UI.lab }}"><span class="{{ UI.labt }}">Kata sandi</span><input class="{{ UI.inp }}" type="password" name="sandi" required autocomplete="current-password"></label>
+      <button class="{{ UI.btn }} w-full" type="submit">Masuk</button>
+      <p class="font-body text-body-md text-light-on-surface-variant">Belum punya akun? <a class="text-light-primary font-label text-label-lg" href="{{ url_for('daftar') }}">Daftar</a></p>
+  </form>
+</div>
+{% endblock %}

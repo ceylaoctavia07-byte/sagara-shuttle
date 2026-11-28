@@ -1,0 +1,8 @@
+<dl class="flex flex-col gap-gutter-sm font-body text-body-md">
+  <div class="flex justify-between gap-gutter-md"><dt class="text-light-on-surface-variant">Rute</dt><dd class="text-right">{{ r.lokasi_asal }} ke {{ r.lokasi_tujuan }}</dd></div>
+  <div class="flex justify-between gap-gutter-md"><dt class="text-light-on-surface-variant">Berangkat</dt><dd class="text-right">{{ r.tanggal_berangkat|tgl }}, {{ r.jam_berangkat|jam }} WIB</dd></div>
+  <div class="flex justify-between gap-gutter-md"><dt class="text-light-on-surface-variant">Armada</dt><dd class="text-right">{{ r.nama_armada }}</dd></div>
+  <div class="flex justify-between gap-gutter-md"><dt class="text-light-on-surface-variant">Penumpang</dt><dd class="text-right">{{ r.nama_pelanggan }}, {{ r.usia_penumpang }} tahun{% if r.jumlah_balita %} + {{ r.jumlah_balita }} balita{% endif %}</dd></div>
+  <div class="flex justify-between gap-gutter-md"><dt class="text-light-on-surface-variant">Nomor kursi</dt><dd class="text-right font-mono">{{ r.nomor_kursi }}</dd></div>
+  <div class="flex justify-between gap-gutter-md border-t border-light-outline-variant pt-gutter-sm"><dt class="font-label text-label-lg">Total</dt><dd class="font-headline text-headline-sm">{{ r.harga_tiket|rupiah }}</dd></div>
+</dl>

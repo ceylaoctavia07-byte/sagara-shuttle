@@ -1,0 +1,16 @@
+{% extends "base_public.html" %}{% block title %}Buat akun baru{% endblock %}
+{% block content %}
+<div class="max-w-5xl mx-auto px-gutter-xl py-gutter-xl grid md:grid-cols-2 gap-gutter-xl items-center">
+  <div class="hidden md:block rounded-md overflow-hidden border border-light-outline-variant bg-light-surface-container-low">
+    <img alt="Pantai Pangandaran" class="w-full h-96 object-cover" src="https://lh3.googleusercontent.com/aida/ALJJyrCZjNAuSjRTQpKVPkLQhvMkSXRVcaRpYl98A6njh98_Td1faOvdz7WhEycVICgeVGY2HJTkzmjlMRnWAyuqDQI_Z50QYmmPRhdqO77R25dHF3PYY0qDwFRyJfFwSQ-BM_xTYrfsh86PDdsWBKwju46HGrOtbzMr3qjtliiM4ztrjPeETOMieeBJQtguehdJFaqZAenOzWgpWDCVLH9S9pRG3sQnUBrwjxoIHIRv59tyd_ZAVTQWHffLtjCw4pXf6fE" onerror="this.style.display='none'"></div>
+  <form method="post" class="{{ UI.card }} gap-gutter-lg"><div><h1 class="font-headline text-headline-md">Buat akun baru</h1><p class="font-body text-body-md text-light-on-surface-variant">Akun mempermudah melihat pesanan Anda. Memesan tidak mewajibkan akun.</p></div>
+      <label class="{{ UI.lab }}"><span class="{{ UI.labt }}">Nama lengkap</span><input class="{{ UI.inp }}" name="nama" value="{{ form.nama }}" required maxlength="100"></label>
+      <label class="{{ UI.lab }}"><span class="{{ UI.labt }}">Nomor telepon (unik)</span><input class="{{ UI.inp }}" name="telp" value="{{ form.telp }}" inputmode="tel" required></label>
+      <label class="{{ UI.lab }}"><span class="{{ UI.labt }}">Email (opsional)</span><input class="{{ UI.inp }}" type="email" name="email" value="{{ form.email }}"></label>
+      <label class="{{ UI.lab }}"><span class="{{ UI.labt }}">Kata sandi</span><input class="{{ UI.inp }}" type="password" name="sandi" minlength="8" required autocomplete="new-password"><span class="{{ UI.hint }}">Minimal 8 karakter.</span></label>
+      <label class="{{ UI.lab }}"><span class="{{ UI.labt }}">Ulangi kata sandi</span><input class="{{ UI.inp }}" type="password" name="ulang" minlength="8" required autocomplete="new-password"></label>
+      <button class="{{ UI.btn }} w-full" type="submit">Daftar</button>
+      <p class="font-body text-body-md text-light-on-surface-variant">Sudah punya akun? <a class="text-light-primary font-label text-label-lg" href="{{ url_for('masuk') }}">Masuk</a></p>
+  </form>
+</div>
+{% endblock %}

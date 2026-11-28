@@ -1,0 +1,31 @@
+{% extends "base_public.html" %}{% block title %}Data Penumpang & Pembayaran{% endblock %}
+{% block content %}
+<div class="max-w-7xl mx-auto px-gutter-xl py-gutter-xl">
+  <form method="post" class="grid lg:grid-cols-12 gap-gutter-lg items-start" novalidate>
+    <div class="lg:col-span-8 flex flex-col gap-gutter-lg">
+      <section class="{{ UI.card }} gap-gutter-lg"><div><h1 class="font-headline text-headline-md">Data penumpang</h1><p class="font-body text-body-md text-light-on-surface-variant">Satu reservasi untuk satu penumpang di kursi {{ kursi }}. Gunakan data fiktif.</p></div>
+        <label class="{{ UI.lab }}"><span class="{{ UI.labt }}">Nama lengkap</span><input class="{{ UI.inp }}" name="nama" value="{{ form.nama }}" required maxlength="100" autocomplete="name"></label>
+        <label class="{{ UI.lab }}"><span class="{{ UI.labt }}">Nomor telepon simulasi</span><input class="{{ UI.inp }}" name="telp" value="{{ form.telp }}" required inputmode="tel" placeholder="081200000009"><span class="{{ UI.hint }}">Dipakai bersama kode booking untuk mencari reservasi.</span></label>
+        <div class="grid sm:grid-cols-2 gap-gutter-md">
+          <label class="{{ UI.lab }}"><span class="{{ UI.labt }}">Usia penumpang</span><input class="{{ UI.inp }}" name="usia" type="number" min="5" max="120" value="{{ form.usia }}" required><span class="{{ UI.hint }}">Usia 5 tahun ke atas wajib memakai satu kursi dan membayar tarif.</span></label>
+          <label class="{{ UI.lab }}"><span class="{{ UI.labt }}">Jumlah balita (di bawah 5 tahun)</span><input class="{{ UI.inp }}" name="balita" type="number" min="0" max="99" value="{{ form.balita }}"><span class="{{ UI.hint }}">Dipangku, gratis, dan tidak memakai kursi.</span></label>
+        </div>
+      </section>
+      <section class="{{ UI.card }}"><div><h2 class="font-headline text-headline-sm">Metode pembayaran</h2><p class="font-body text-body-md text-light-on-surface-variant">Bayar paling lama 1 jam setelah reservasi dibuat. Lewat batas, reservasi hangus dan kursi tersedia lagi.</p></div>
+        {% for k, v in METODE.items() %}<label class="cursor-pointer p-gutter-md rounded border flex items-center gap-gutter-md {{ 'border-2 border-light-primary bg-light-surface-container-low' if form.metode == k else 'border-light-outline-variant' }}">
+          <input type="radio" name="metode" value="{{ k }}" {{ 'checked' if form.metode == k }}><span class="font-label text-label-lg">{{ v }}</span></label>{% endfor %}
+      </section>
+      <button type="submit" class="{{ UI.btn }} py-3.5">Buat Reservasi dan Lanjut Bayar</button>
+    </div>
+    <aside class="lg:col-span-4 {{ UI.card }} sticky top-24"><h2 class="font-headline text-headline-sm">Ringkasan perjalanan</h2>
+      <dl class="flex flex-col gap-gutter-sm font-body text-body-md">
+        <div class="flex justify-between gap-gutter-md"><dt class="text-light-on-surface-variant">Rute</dt><dd class="text-right">{{ j.lokasi_asal }} ke {{ j.lokasi_tujuan }}</dd></div>
+        <div class="flex justify-between gap-gutter-md"><dt class="text-light-on-surface-variant">Berangkat</dt><dd class="text-right">{{ j.tanggal_berangkat|tgl }}, {{ j.jam_berangkat|jam }} WIB</dd></div>
+        <div class="flex justify-between gap-gutter-md"><dt class="text-light-on-surface-variant">Armada</dt><dd class="text-right">{{ j.nama_armada }}</dd></div>
+        <div class="flex justify-between gap-gutter-md"><dt class="text-light-on-surface-variant">Nomor kursi</dt><dd class="font-mono">{{ kursi }}</dd></div>
+        <div class="flex justify-between gap-gutter-md border-t border-light-outline-variant pt-gutter-sm"><dt class="font-label text-label-lg">Total bayar</dt><dd class="font-headline text-headline-sm">{{ j.tarif|rupiah }}</dd></div></dl>
+      <a class="{{ UI.btn2 }}" href="{{ url_for('jadwal', tanggal=j.tanggal_berangkat.isoformat(), jadwal=j.id_jadwal, kursi=kursi) }}">Ganti kursi</a>
+    </aside>
+  </form>
+</div>
+{% endblock %}

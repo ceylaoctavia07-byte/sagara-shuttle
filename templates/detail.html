@@ -1,0 +1,18 @@
+{% extends "base_public.html" %}{% block title %}Detail Reservasi {{ r.kode_booking }}{% endblock %}
+{% block content %}
+<div class="max-w-3xl mx-auto px-gutter-xl py-gutter-xl flex flex-col gap-gutter-lg">
+  <div class="flex items-start justify-between gap-gutter-md"><div><h1 class="font-headline text-headline-lg">Detail reservasi</h1><p class="font-mono text-title-md text-light-on-surface-variant">{{ r.kode_booking }}</p></div>
+    <div class="flex flex-col items-end gap-gutter-xs"><span class="{{ UI.ok }}">{{ r.status }}</span><span class="{{ UI.ok if r.status_pembayaran == 'LUNAS' else UI.wait }}">Pembayaran {{ r.status_pembayaran or '-' }}</span></div></div>
+  <section class="{{ UI.card }} gap-gutter-lg">{% include '_ringkas.html' %}</section>
+  <section class="{{ UI.card }}"><h2 class="font-headline text-headline-sm">Riwayat</h2>
+    <ul class="font-body text-body-md flex flex-col gap-gutter-xs">
+      <li>Reservasi dibuat: {{ r.waktu_dibuat|waktu }}</li>
+      <li>Batas bayar: {{ r.batas_bayar|waktu }}</li>
+      <li>Pembayaran: {{ ('Lunas pada ' ~ (r.waktu_bayar|waktu)) if r.status_pembayaran == 'LUNAS' else 'Menunggu, sisa ' ~ (r.sisa_detik // 60) ~ ' menit' }}</li></ul></section>
+  <div class="flex flex-wrap gap-gutter-md">
+    {% if r.status_pembayaran != 'LUNAS' %}<a class="{{ UI.btn }}" href="{{ url_for('bayar', kode=r.kode_booking) }}">Bayar sekarang</a>{% endif %}
+    <form method="post" action="{{ url_for('batal', kode=r.kode_booking) }}" onsubmit="return confirm('Batalkan reservasi {{ r.kode_booking }}? Tindakan ini tidak dapat dibatalkan.')">
+      <button class="{{ UI.btnd }}" type="submit">Batalkan Pesanan</button></form>
+    <a class="{{ UI.btn2 }}" href="{{ url_for('cek') }}">Cek reservasi lain</a></div>
+</div>
+{% endblock %}

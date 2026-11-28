@@ -1,0 +1,26 @@
+{% extends "base_public.html" %}{% block title %}Pembayaran {{ r.kode_booking }}{% endblock %}
+{% block content %}
+<div class="max-w-7xl mx-auto px-gutter-xl py-gutter-xl grid lg:grid-cols-12 gap-gutter-lg items-start">
+  <section class="lg:col-span-7 {{ UI.card }} gap-gutter-lg">
+  {% if r.status == 'AKTIF' %}
+    <div><span class="{{ UI.wait }}">Menunggu pembayaran</span><h1 class="font-headline text-headline-md mt-gutter-sm">Selesaikan pembayaran {{ METODE.get(r.metode_pembayaran, r.metode_pembayaran) }}</h1>
+      <p class="font-body text-body-md text-light-on-surface-variant">Kode booking <b class="font-mono">{{ r.kode_booking }}</b>. Simpan kode ini dan nomor telepon untuk cek atau pembatalan.</p></div>
+    <div class="rounded bg-warning-container p-gutter-md flex items-center justify-between gap-gutter-md" role="timer" aria-live="off">
+      <div><div class="font-label text-label-lg text-warning">Sisa waktu bayar</div><div class="font-body text-body-sm text-light-on-surface-variant">Batas bayar {{ r.batas_bayar|waktu }}. Dihitung oleh server.</div></div>
+      <div id="hitung" class="font-headline text-headline-lg text-warning" data-detik="{{ r.sisa_detik }}">--:--</div></div>
+    <div class="rounded border border-dashed border-light-outline p-gutter-lg text-center font-body text-body-md text-light-on-surface-variant">
+      Pembayaran ini simulasi. Tidak ada uang sungguhan yang dipindahkan.<br>Total yang harus dibayar: <b class="text-light-on-surface">{{ r.harga_tiket|rupiah }}</b></div>
+    <form method="post"><button class="{{ UI.btn }} w-full py-3.5" type="submit">Saya Sudah Bayar</button></form>
+  {% else %}
+    <div><span class="{{ UI.bad }}">{{ 'Hangus' if r.alasan_batal == 'HANGUS' else 'Dibatalkan' }}</span><h1 class="font-headline text-headline-md mt-gutter-sm">Reservasi {{ r.kode_booking }} tidak aktif</h1>
+      <p class="font-body text-body-md text-light-on-surface-variant">Batas waktu pembayaran terlewat atau reservasi dibatalkan. Pembayaran tidak dapat dilanjutkan. Buat reservasi baru bila kursi masih tersedia.</p></div>
+    <a class="{{ UI.btn }}" href="{{ url_for('jadwal', tanggal=r.tanggal_berangkat.isoformat(), jadwal=r.id_jadwal) }}">Pilih kursi lagi</a>
+  {% endif %}
+  </section>
+  <aside class="lg:col-span-5 {{ UI.card }}"><h2 class="font-headline text-headline-sm">Rincian pesanan</h2>{% include '_ringkas.html' %}</aside>
+</div>
+<script>
+(function(){var e=document.getElementById('hitung');if(!e)return;var s=parseInt(e.dataset.detik,10);
+function t(){if(s<=0){e.textContent='00:00';location.reload();return;}var m=Math.floor(s/60),d=s%60;e.textContent=String(m).padStart(2,'0')+':'+String(d).padStart(2,'0');s--;setTimeout(t,1000);}t();})();
+</script>
+{% endblock %}
