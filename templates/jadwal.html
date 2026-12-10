@@ -28,9 +28,6 @@
       </article>{% endfor %}
     </section>
     <aside class="lg:col-span-5 {{ UI.card }} sticky top-24">
-      <img src="{{ url_for('static', filename='img/' ~ (sel.jenis_armada|lower|replace(' ', '-')) ~ '.jpg') }}"
-     alt="{{ sel.nama_armada }}" loading="lazy"
-     class="w-full aspect-[16/9] object-cover rounded" onerror="this.style.display='none'">
       <div class="flex items-center justify-between"><h2 class="font-headline text-headline-sm">Denah {{ sel.nama_armada }}</h2><span class="{{ UI.neutral }}">{{ sel.kapasitas_kursi }} kursi</span></div>
       <p class="font-body text-body-md text-light-on-surface-variant">{{ sel.tanggal_berangkat|tgl }}, {{ sel.jam_berangkat|jam }} WIB</p>
       <div class="flex gap-gutter-md font-label text-label-md">

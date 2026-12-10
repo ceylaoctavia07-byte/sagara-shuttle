@@ -1,0 +1,13 @@
+{% extends "base_public.html" %}{% block title %}Login Staf{% endblock %}
+{% block content %}
+<div class="max-w-md mx-auto px-gutter-xl py-gutter-xl"><form method="post" class="{{ UI.card }} gap-gutter-lg">
+  <div><h1 class="font-headline text-headline-md">Login staf</h1><p class="font-body text-body-md text-light-on-surface-variant">Pilih peran, lalu masukkan akun. Akun diatur lewat file .env (lokal) atau Environment Variables (Vercel).</p></div>
+  <fieldset class="flex flex-col gap-2"><legend class="{{ UI.labt }} mb-1">Masuk sebagai</legend>
+    <div class="grid grid-cols-2 gap-3">{% for key, label, ket in [('front_office', 'Front Office', 'Loket, pesan walk-in, reservasi'), ('manager', 'Manager', 'Dashboard, laporan, jadwal dan armada')] %}
+      <label class="cursor-pointer"><input class="peer sr-only" type="radio" name="peran" value="{{ key }}" {{ 'checked' if peran == key }}>
+        <span class="flex flex-col gap-1 h-full p-3 rounded border border-light-outline-variant peer-checked:border-light-primary peer-checked:ring-1 peer-checked:ring-light-primary peer-checked:bg-light-secondary-container"><span class="font-label text-label-lg">{{ label }}</span><span class="font-body text-body-sm text-light-on-surface-variant">{{ ket }}</span></span></label>{% endfor %}</div></fieldset>
+  <label class="{{ UI.lab }}"><span class="{{ UI.labt }}">Username</span><input class="{{ UI.inp }}" name="user" required autocomplete="username"></label>
+  <label class="{{ UI.lab }}"><span class="{{ UI.labt }}">Kata sandi</span><input class="{{ UI.inp }}" type="password" name="sandi" required autocomplete="current-password"></label>
+  <button class="{{ UI.btn }}" type="submit">Masuk</button>
+  <p class="{{ UI.hint }}">Pelanggan tidak perlu login staf. Gunakan <a class="text-light-primary underline" href="{{ url_for('masuk') }}">Masuk pelanggan</a>.</p></form></div>
+{% endblock %}

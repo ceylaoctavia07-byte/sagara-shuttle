@@ -1,0 +1,21 @@
+{% extends "base_admin.html" %}{% block title %}Laporan{% endblock %}{% block heading %}Laporan{% endblock %}
+{% block content %}
+<p class="font-body text-body-md text-light-on-surface-variant">Pendapatan dan okupansi dari data Neon. Pendapatan hanya menghitung pembayaran berstatus lunas; pengembalian dana ditampilkan terpisah.</p>
+<section class="grid sm:grid-cols-2 gap-4">
+  <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5 flex flex-col gap-3"><h2 class="font-label text-label-lg text-light-on-surface-variant">Pendapatan bersih (lunas)</h2><div class="font-headline text-headline-lg">{{ total|rupiah }}</div></article>
+  <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5 flex flex-col gap-3"><h2 class="font-label text-label-lg text-light-on-surface-variant">Dana dikembalikan</h2><div class="font-headline text-headline-lg">{{ refund|rupiah }}</div></article>
+</section>
+<section class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-x-auto"><div class="px-5 pt-5"><h2 class="font-headline text-headline-sm">Per jadwal</h2></div>
+<table class="w-full text-left border-collapse mt-3"><thead class="bg-light-surface-container-low"><tr class="font-label text-label-md text-light-on-surface-variant"><th class="px-4 py-3">Jadwal</th><th class="px-4 py-3">Armada</th><th class="px-4 py-3">Kursi aktif</th><th class="px-4 py-3">Okupansi</th><th class="px-4 py-3">Lunas</th><th class="px-4 py-3">Pendapatan</th></tr></thead>
+<tbody class="font-body text-body-md">{% for j in per_jadwal %}<tr class="border-t border-light-outline-variant"><td class="px-4 py-3.5">{{ j.tanggal_berangkat|tglpendek }}, {{ j.jam_berangkat|jam }}</td><td class="px-4 py-3.5">{{ j.nama_armada }}</td><td class="px-4 py-3.5 tabular-nums">{{ j.aktif }} / {{ j.kapasitas_kursi }}</td><td class="px-4 py-3.5 tabular-nums">{{ (100 * j.aktif / j.kapasitas_kursi)|round|int }}%</td><td class="px-4 py-3.5 tabular-nums">{{ j.lunas }}</td><td class="px-4 py-3.5 tabular-nums">{{ j.pendapatan|rupiah }}</td></tr>
+{% else %}<tr><td colspan="6" class="px-4 py-8 text-center text-light-on-surface-variant">Belum ada jadwal.</td></tr>{% endfor %}</tbody></table></section>
+<section class="grid xl:grid-cols-2 gap-6">
+  <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-x-auto"><div class="px-5 pt-5"><h2 class="font-headline text-headline-sm">Per metode pembayaran</h2></div>
+    <table class="w-full text-left border-collapse mt-3"><thead class="bg-light-surface-container-low"><tr class="font-label text-label-md text-light-on-surface-variant"><th class="px-4 py-3">Metode</th><th class="px-4 py-3">Transaksi</th><th class="px-4 py-3">Total</th></tr></thead>
+    <tbody class="font-body text-body-md">{% for m in per_metode %}<tr class="border-t border-light-outline-variant"><td class="px-4 py-3.5">{{ METODE.get(m.metode_pembayaran, m.metode_pembayaran) }}</td><td class="px-4 py-3.5 tabular-nums">{{ m.jumlah }}</td><td class="px-4 py-3.5 tabular-nums">{{ m.total|rupiah }}</td></tr>
+    {% else %}<tr><td colspan="3" class="px-4 py-6 text-center text-light-on-surface-variant">Belum ada pembayaran lunas.</td></tr>{% endfor %}</tbody></table></div>
+  <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-x-auto"><div class="px-5 pt-5"><h2 class="font-headline text-headline-sm">Rekap status reservasi</h2></div>
+    <table class="w-full text-left border-collapse mt-3"><thead class="bg-light-surface-container-low"><tr class="font-label text-label-md text-light-on-surface-variant"><th class="px-4 py-3">Status</th><th class="px-4 py-3">Alasan batal</th><th class="px-4 py-3">Jumlah</th></tr></thead>
+    <tbody class="font-body text-body-md">{% for s in status %}<tr class="border-t border-light-outline-variant"><td class="px-4 py-3.5">{{ s.status }}</td><td class="px-4 py-3.5">{{ s.alasan|lower }}</td><td class="px-4 py-3.5 tabular-nums">{{ s.jumlah }}</td></tr>{% endfor %}</tbody></table></div>
+</section>
+{% endblock %}

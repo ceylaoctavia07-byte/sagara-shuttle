@@ -7,6 +7,7 @@ import os
 import re
 import secrets
 from contextlib import contextmanager
+from datetime import datetime, timedelta, timezone
 from functools import wraps
 
 import psycopg2
@@ -18,7 +19,9 @@ from werkzeug.security import check_password_hash, generate_password_hash
 load_dotenv()
 app = Flask(__name__)
 app.secret_key = os.getenv("SECRET_KEY") or secrets.token_hex(16)
-app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax")
+app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax",
+                  SESSION_COOKIE_SECURE=bool(os.getenv("VERCEL")))  # cookie hanya lewat HTTPS saat di Vercel
+WIB = timezone(timedelta(hours=7))
 
 RE_TELP = re.compile(r"^08\d{8,12}$")
 RE_KODE = re.compile(r"^TRV-\d{4}$")
@@ -136,7 +139,8 @@ def waktu(dt):
 
 @app.context_processor
 def inject():
-    return dict(UI=UI, METODE=METODE, akun=session.get("pelanggan"), is_admin=bool(session.get("admin")))
+    return dict(UI=UI, METODE=METODE, akun=session.get("pelanggan"), staf=session.get("staf"),
+                is_admin=bool(session.get("staf") and session["staf"]["peran"] == "manager"))
 
 
 # ------------------------------------------------------------------ query bersama
@@ -498,42 +502,133 @@ def keluar():
     return redirect(url_for("home"))
 
 
-# ------------------------------------------------------------------ admin
-def admin_required(f):
-    @wraps(f)
-    def w(*a, **k):
-        if not session.get("admin"):
-            return redirect(url_for("admin_masuk"))
-        return f(*a, **k)
-    return w
+# ------------------------------------------------------------------ staf: Manager dan Front Office
+PERAN = {"manager": "Manager", "front_office": "Front Office"}
+# Apakah Front Office boleh membatalkan reservasi yang SUDAH LUNAS (berarti refund)?
+# False = hanya Manager yang boleh. Ubah menjadi True bila kebijakan kelompok berbeda.
+FO_BOLEH_REFUND = False
 
 
-@app.route("/admin/masuk", methods=["GET", "POST"])
-def admin_masuk():
+def akun_staf():
+    """Kredensial staf dari variabel lingkungan. ADMIN_USER/ADMIN_PASSWORD lama tetap berlaku sebagai akun Manager."""
+    return {
+        "manager": (os.getenv("MANAGER_USER") or os.getenv("ADMIN_USER"),
+                    os.getenv("MANAGER_PASSWORD") or os.getenv("ADMIN_PASSWORD")),
+        "front_office": (os.getenv("FO_USER"), os.getenv("FO_PASSWORD")),
+    }
+
+
+def sama(a, b):
+    return secrets.compare_digest(a.encode("utf-8"), b.encode("utf-8"))
+
+
+def beranda_staf(peran):
+    return url_for("admin_dashboard" if peran == "manager" else "fo_beranda")
+
+
+def peran_required(*boleh):
+    """Halaman hanya untuk peran yang disebut. Belum masuk: ke halaman login staf. Salah peran: kembali ke beranda perannya."""
+    def deco(f):
+        @wraps(f)
+        def w(*a, **k):
+            s = session.get("staf")
+            if not s or s.get("peran") not in PERAN:
+                return redirect(url_for("staf_masuk"))
+            if s["peran"] not in boleh:
+                flash("Halaman itu khusus " + " / ".join(PERAN[p] for p in boleh) + ".", "error")
+                return redirect(beranda_staf(s["peran"]))
+            return f(*a, **k)
+        return w
+    return deco
+
+
+SEMUA_STAF = ("front_office", "manager")  # Manager boleh membuka semua halaman Front Office
+
+
+@app.route("/admin/masuk", methods=["GET", "POST"])  # alamat lama tetap berfungsi
+@app.route("/staf/masuk", methods=["GET", "POST"])
+def staf_masuk():
+    peran = request.values.get("peran", "front_office")
+    if peran not in PERAN:
+        peran = "front_office"
     if request.method == "POST":
-        u, p = os.getenv("ADMIN_USER"), os.getenv("ADMIN_PASSWORD")
+        u, p = akun_staf()[peran]
         if not u or not p:
-            flash("ADMIN_USER dan ADMIN_PASSWORD belum diatur di file .env.", "error")
-        elif secrets.compare_digest(request.form.get("user", ""), u) and secrets.compare_digest(request.form.get("sandi", ""), p):
-            session["admin"] = True
-            return redirect(url_for("admin_dashboard"))
+            flash(f"Akun {PERAN[peran]} belum diatur di file .env (atau Environment Variables Vercel).", "error")
+        elif sama(request.form.get("user", ""), u) and sama(request.form.get("sandi", ""), p):
+            session.pop("admin", None)
+            session["staf"] = {"peran": peran, "nama": PERAN[peran]}
+            app.logger.info("Staf masuk: %s", peran)
+            return redirect(beranda_staf(peran))
         else:
             flash("Username atau kata sandi salah.", "error")
-    return render_template("admin_masuk.html")
+    return render_template("staf_masuk.html", peran=peran, PERAN=PERAN)
 
 
-@app.route("/admin/keluar")
-def admin_keluar():
+@app.route("/admin/keluar")  # alamat lama tetap berfungsi
+@app.route("/staf/keluar")
+def staf_keluar():
+    session.pop("staf", None)
     session.pop("admin", None)
-    return redirect(url_for("admin_masuk"))
+    return redirect(url_for("staf_masuk"))
 
 
 STATUS_ADMIN = """CASE WHEN r.status = 'DIBATALKAN' THEN 'DIBATALKAN'
                        WHEN b.status_pembayaran = 'LUNAS' THEN 'LUNAS' ELSE 'MENUNGGU' END"""
 
 
+# ------------------------------------------------------------------ logika bersama Manager dan Front Office
+def daftar_reservasi():
+    status = request.args.get("status", "semua")
+    cari = request.args.get("q", "").strip()[:60]
+    base = f"""SELECT r.kode_booking, p.nama_pelanggan, p.no_telepon, j.tanggal_berangkat, j.jam_berangkat, r.nomor_kursi,
+        r.usia_penumpang, r.jumlah_balita, r.harga_tiket, r.alasan_batal, {STATUS_ADMIN} AS status_tampil
+        FROM reservasi r JOIN pelanggan p ON p.id_pelanggan = r.id_pelanggan JOIN jadwal j ON j.id_jadwal = r.id_jadwal
+        LEFT JOIN LATERAL (SELECT status_pembayaran FROM pembayaran x WHERE x.id_reservasi = r.id_reservasi
+                           ORDER BY (x.status_pembayaran = 'LUNAS') DESC, x.id_pembayaran DESC LIMIT 1) b ON TRUE"""
+    rows = q(base + " ORDER BY r.kode_booking DESC")
+    hitung = {"semua": len(rows)}
+    for s in ("LUNAS", "MENUNGGU", "DIBATALKAN"):
+        hitung[s.lower()] = sum(1 for r in rows if r["status_tampil"] == s)
+    if status in ("lunas", "menunggu", "dibatalkan"):
+        rows = [r for r in rows if r["status_tampil"].lower() == status]
+    if cari:
+        c = cari.lower()
+        rows = [r for r in rows if c in r["kode_booking"].lower() or c in r["nama_pelanggan"].lower() or c in r["no_telepon"]]
+    return rows, status, cari, hitung
+
+
+def halaman_reservasi(ep_daftar, ep_aksi):
+    rows, status, cari, hitung = daftar_reservasi()
+    return render_template("admin_reservasi.html", rows=rows, status=status, cari=cari, hitung=hitung,
+                           ep_daftar=ep_daftar, ep_aksi=ep_aksi)
+
+
+def aksi_reservasi(kode, aksi, ep_daftar):
+    if not RE_KODE.match(kode):
+        abort(404)
+    peran = session["staf"]["peran"]
+    if aksi == "lunas":
+        ok, msg = bayar_reservasi(kode)
+        flash(f"{kode} ditandai lunas." if ok else msg, "ok" if ok else "error")
+    elif aksi == "batal":
+        if peran != "manager" and not FO_BOLEH_REFUND:
+            lunas = q("SELECT 1 FROM reservasi r JOIN pembayaran b ON b.id_reservasi = r.id_reservasi "
+                      "WHERE r.kode_booking = %s AND r.status = 'AKTIF' AND b.status_pembayaran = 'LUNAS'", (kode,), one=True)
+            if lunas:
+                flash(f"{kode} sudah lunas. Pembatalan dengan pengembalian dana hanya dapat dilakukan Manager.", "error")
+                return redirect(request.referrer or url_for(ep_daftar))
+        ok = batalkan_reservasi(kode)
+        flash(f"{kode} dibatalkan." if ok else "Pembatalan gagal: reservasi sudah tidak aktif.", "ok" if ok else "error")
+    else:
+        abort(404)
+    app.logger.info("Aksi staf (%s): %s %s", peran, aksi, kode)
+    return redirect(request.referrer or url_for(ep_daftar))
+
+
+# ------------------------------------------------------------------ MANAGER (/admin)
 @app.route("/admin")
-@admin_required
+@peran_required("manager")
 def admin_dashboard():
     k = q("""SELECT
         (SELECT COUNT(*) FROM reservasi WHERE status = 'AKTIF') AS aktif,
@@ -556,45 +651,19 @@ def admin_dashboard():
 
 
 @app.route("/admin/reservasi")
-@admin_required
+@peran_required("manager")
 def admin_reservasi():
-    status = request.args.get("status", "semua")
-    cari = request.args.get("q", "").strip()[:60]
-    base = f"""SELECT r.kode_booking, p.nama_pelanggan, p.no_telepon, j.tanggal_berangkat, j.jam_berangkat, r.nomor_kursi,
-        r.usia_penumpang, r.jumlah_balita, r.harga_tiket, r.alasan_batal, {STATUS_ADMIN} AS status_tampil
-        FROM reservasi r JOIN pelanggan p ON p.id_pelanggan = r.id_pelanggan JOIN jadwal j ON j.id_jadwal = r.id_jadwal
-        LEFT JOIN LATERAL (SELECT status_pembayaran FROM pembayaran x WHERE x.id_reservasi = r.id_reservasi
-                           ORDER BY (x.status_pembayaran = 'LUNAS') DESC, x.id_pembayaran DESC LIMIT 1) b ON TRUE"""
-    rows = q(base + " ORDER BY r.kode_booking DESC")
-    hitung = {"semua": len(rows)}
-    for s in ("LUNAS", "MENUNGGU", "DIBATALKAN"):
-        hitung[s.lower()] = sum(1 for r in rows if r["status_tampil"] == s)
-    if status in ("lunas", "menunggu", "dibatalkan"):
-        rows = [r for r in rows if r["status_tampil"].lower() == status]
-    if cari:
-        c = cari.lower()
-        rows = [r for r in rows if c in r["kode_booking"].lower() or c in r["nama_pelanggan"].lower() or c in r["no_telepon"]]
-    return render_template("admin_reservasi.html", rows=rows, status=status, cari=cari, hitung=hitung)
+    return halaman_reservasi("admin_reservasi", "admin_aksi")
 
 
 @app.route("/admin/reservasi/<kode>/<aksi>", methods=["POST"])
-@admin_required
+@peran_required("manager")
 def admin_aksi(kode, aksi):
-    if not RE_KODE.match(kode):
-        abort(404)
-    if aksi == "lunas":
-        ok, msg = bayar_reservasi(kode)
-        flash(f"{kode} ditandai lunas." if ok else msg, "ok" if ok else "error")
-    elif aksi == "batal":
-        ok = batalkan_reservasi(kode)
-        flash(f"{kode} dibatalkan." if ok else "Pembatalan gagal: reservasi sudah tidak aktif.", "ok" if ok else "error")
-    else:
-        abort(404)
-    return redirect(request.referrer or url_for("admin_reservasi"))
+    return aksi_reservasi(kode, aksi, "admin_reservasi")
 
 
 @app.route("/admin/jadwal")
-@admin_required
+@peran_required("manager")
 def admin_jadwal():
     tab = "armada" if request.args.get("tab") == "armada" else "jadwal"
     armada = q("""SELECT a.*, (SELECT COUNT(*) FROM jadwal j WHERE j.id_armada = a.id_armada) AS jumlah_jadwal
@@ -603,7 +672,7 @@ def admin_jadwal():
 
 
 @app.route("/admin/armada", methods=["POST"])
-@admin_required
+@peran_required("manager")
 def admin_tambah_armada():
     f = {k: request.form.get(k, "").strip() for k in ("nama", "plat", "jenis", "kapasitas")}
     if not (f["nama"] and f["plat"] and f["jenis"] and f["kapasitas"].isdigit() and 1 <= int(f["kapasitas"]) <= 60):
@@ -620,7 +689,7 @@ def admin_tambah_armada():
 
 
 @app.route("/admin/jadwal", methods=["POST"])
-@admin_required
+@peran_required("manager")
 def admin_tambah_jadwal():
     f = {k: request.form.get(k, "").strip() for k in ("armada", "tanggal", "jam", "tarif")}
     if not (f["armada"].isdigit() and re.match(r"^\d{4}-\d{2}-\d{2}$", f["tanggal"]) and re.match(r"^\d{2}:\d{2}$", f["jam"])
@@ -637,6 +706,116 @@ def admin_tambah_jadwal():
     except errors.ForeignKeyViolation:
         flash("Armada tidak ditemukan.", "error")
     return redirect(url_for("admin_jadwal"))
+
+
+@app.route("/admin/laporan")
+@peran_required("manager")
+def admin_laporan():
+    """Laporan Manager: pendapatan dan okupansi per jadwal, per metode bayar, dan rekap status reservasi."""
+    per_jadwal = q("""SELECT j.id_jadwal, j.tanggal_berangkat, j.jam_berangkat, a.nama_armada, a.kapasitas_kursi,
+            COUNT(DISTINCT r.id_reservasi) FILTER (WHERE r.status = 'AKTIF') AS aktif,
+            COUNT(DISTINCT r.id_reservasi) FILTER (WHERE b.status_pembayaran = 'LUNAS') AS lunas,
+            COALESCE(SUM(b.jumlah_bayar) FILTER (WHERE b.status_pembayaran = 'LUNAS'), 0) AS pendapatan
+        FROM jadwal j JOIN armada a ON a.id_armada = j.id_armada
+        LEFT JOIN reservasi r ON r.id_jadwal = j.id_jadwal
+        LEFT JOIN pembayaran b ON b.id_reservasi = r.id_reservasi
+        GROUP BY j.id_jadwal, j.tanggal_berangkat, j.jam_berangkat, a.nama_armada, a.kapasitas_kursi
+        ORDER BY j.tanggal_berangkat, j.jam_berangkat""")
+    per_metode = q("""SELECT metode_pembayaran, COUNT(*) AS jumlah, COALESCE(SUM(jumlah_bayar), 0) AS total
+        FROM pembayaran WHERE status_pembayaran = 'LUNAS' GROUP BY metode_pembayaran ORDER BY total DESC""")
+    status = q("""SELECT status, COALESCE(alasan_batal, '-') AS alasan, COUNT(*) AS jumlah
+        FROM reservasi GROUP BY status, COALESCE(alasan_batal, '-') ORDER BY status, alasan""")
+    refund = q("SELECT COALESCE(SUM(jumlah_bayar), 0) AS total FROM pembayaran WHERE status_pembayaran = 'DIKEMBALIKAN'", one=True)["total"]
+    total = sum(j["pendapatan"] for j in per_jadwal)
+    return render_template("admin_laporan.html", per_jadwal=per_jadwal, per_metode=per_metode, status=status,
+                           refund=refund, total=total)
+
+
+# ------------------------------------------------------------------ FRONT OFFICE (/fo)
+@app.route("/fo")
+@peran_required(*SEMUA_STAF)
+def fo_beranda():
+    semua = get_jadwal()
+    hari_ini = datetime.now(WIB).date()
+    mendatang = [j for j in semua if j["tanggal_berangkat"] >= hari_ini]
+    # data simulasi bisa berisi tanggal yang sudah lewat; bila tidak ada yang mendatang, tampilkan semua
+    tampil = (mendatang or semua)[:8]
+    menunggu = q("""SELECT r.kode_booking, p.nama_pelanggan, p.no_telepon, r.nomor_kursi,
+            GREATEST(0, EXTRACT(EPOCH FROM (r.batas_bayar - now()))::int) AS sisa_detik
+        FROM reservasi r JOIN pelanggan p ON p.id_pelanggan = r.id_pelanggan
+        WHERE r.status = 'AKTIF' AND NOT EXISTS
+            (SELECT 1 FROM pembayaran b WHERE b.id_reservasi = r.id_reservasi AND b.status_pembayaran = 'LUNAS')
+        ORDER BY r.batas_bayar LIMIT 8""")
+    return render_template("fo_beranda.html", jadwal=tampil, menunggu=menunggu, hanya_lama=not mendatang)
+
+
+@app.route("/fo/reservasi")
+@peran_required(*SEMUA_STAF)
+def fo_reservasi():
+    return halaman_reservasi("fo_reservasi", "fo_aksi")
+
+
+@app.route("/fo/reservasi/<kode>/<aksi>", methods=["POST"])
+@peran_required(*SEMUA_STAF)
+def fo_aksi(kode, aksi):
+    return aksi_reservasi(kode, aksi, "fo_reservasi")
+
+
+@app.route("/fo/pesan", methods=["GET", "POST"])
+@peran_required(*SEMUA_STAF)
+def fo_pesan():
+    """Pemesanan di loket (walk-in): staf memilih jadwal dan kursi, lalu dapat langsung menerima bayar tunai."""
+    tersedia = [j for j in get_jadwal() if j["sisa_kursi"] > 0]
+    sel = next((j for j in tersedia if str(j["id_jadwal"]) == request.values.get("jadwal", "")), None)
+    terisi = kursi_terisi(sel["id_jadwal"]) if sel else set()
+    form = {"nama": "", "telp": "", "usia": "", "balita": "0", "kursi": "", "tunai": "1"}
+    if request.method == "POST" and sel:
+        form = {k: request.form.get(k, "").strip() for k in ("nama", "telp", "usia", "balita", "kursi")}
+        form["tunai"] = "1" if request.form.get("tunai") == "1" else ""
+        err = []
+        if not 2 <= len(form["nama"]) <= 100:
+            err.append("Nama wajib diisi (2-100 karakter).")
+        if not RE_TELP.match(form["telp"]):
+            err.append("Nomor telepon harus diawali 08 dan berisi 10-14 digit.")
+        if not form["usia"].isdigit() or not 5 <= int(form["usia"]) <= 120:
+            err.append("Usia penumpang harus 5 sampai 120 tahun. Anak di bawah 5 tahun dicatat sebagai balita.")
+        if not form["balita"].isdigit() or int(form["balita"]) > 99:
+            err.append("Jumlah balita harus berupa angka 0 sampai 99.")
+        if not form["kursi"].isdigit() or not 1 <= int(form["kursi"]) <= sel["kapasitas_kursi"]:
+            err.append("Pilih nomor kursi pada denah.")
+        elif int(form["kursi"]) in terisi:
+            err.append(f"Kursi {form['kursi']} sudah dipesan. Pilih kursi lain.")
+        if not err:
+            kode, pesan_err = buat_reservasi(sel["id_jadwal"], form["nama"], form["telp"], int(form["kursi"]),
+                                             int(form["usia"]), int(form["balita"]), "TUNAI")
+            if kode:
+                app.logger.info("Pesan loket (%s): %s", session["staf"]["peran"], kode)
+                if form["tunai"]:
+                    ok, msg = bayar_reservasi(kode)
+                    flash(f"{kode} dibuat dan dibayar tunai." if ok else f"{kode} dibuat, tetapi pembayaran gagal: {msg}",
+                          "ok" if ok else "error")
+                else:
+                    flash(f"{kode} dibuat. Penumpang punya waktu 1 jam untuk membayar.", "ok")
+                return redirect(url_for("fo_reservasi", q=kode))
+            err.append(pesan_err)
+        for e in err:
+            flash(e, "error")
+    return render_template("fo_pesan.html", tersedia=tersedia, sel=sel, terisi=terisi, form=form)
+
+
+@app.route("/fo/manifest/<int:id_jadwal>")
+@peran_required(*SEMUA_STAF)
+def fo_manifest(id_jadwal):
+    data = get_jadwal(id_jadwal=id_jadwal)
+    if not data:
+        abort(404)
+    rows = q("""SELECT r.kode_booking, r.nomor_kursi, r.usia_penumpang, r.jumlah_balita, p.nama_pelanggan, p.no_telepon,
+            COALESCE(b.status_pembayaran, 'MENUNGGU') AS status_bayar
+        FROM reservasi r JOIN pelanggan p ON p.id_pelanggan = r.id_pelanggan
+        LEFT JOIN LATERAL (SELECT status_pembayaran FROM pembayaran x WHERE x.id_reservasi = r.id_reservasi
+                           ORDER BY (x.status_pembayaran = 'LUNAS') DESC, x.id_pembayaran DESC LIMIT 1) b ON TRUE
+        WHERE r.id_jadwal = %s AND r.status = 'AKTIF' ORDER BY r.nomor_kursi""", (id_jadwal,))
+    return render_template("fo_manifest.html", j=data[0], rows=rows)
 
 
 if __name__ == "__main__":

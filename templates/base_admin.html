@@ -8,23 +8,31 @@
 {% set ep = request.endpoint %}
 {% macro item(to, ikon, label, active) %}<a class="flex items-center gap-3 px-3 py-2.5 rounded transition-colors duration-state-change {{ 'bg-light-primary text-light-on-primary' if active else 'text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface' }}" {% if active %}aria-current="page"{% endif %} href="{{ to }}"><span aria-hidden="true" class="material-symbols-outlined text-title-lg">{{ ikon }}</span><span class="font-label text-label-lg">{{ label }}</span></a>{% endmacro %}
 <div class="min-h-screen flex">
-  <aside class="w-64 shrink-0 bg-light-surface-container-lowest border-r border-light-outline-variant flex flex-col justify-between">
+  <aside class="print:hidden w-64 shrink-0 bg-light-surface-container-lowest border-r border-light-outline-variant flex flex-col justify-between">
     <div class="p-5 flex flex-col gap-6">
       <div class="flex items-center gap-3 px-2"><div class="w-9 h-9 rounded bg-light-primary text-light-on-primary flex items-center justify-center shrink-0"><span aria-hidden="true" class="material-symbols-outlined text-title-lg">directions_bus</span></div>
-        <div class="flex flex-col"><span class="font-headline text-title-md">Sagara Shuttle</span><span class="font-label text-label-md text-light-on-surface-variant">Panel Operasional</span></div></div>
-      <nav aria-label="Navigasi admin" class="flex flex-col gap-1">
+        <div class="flex flex-col"><span class="font-headline text-title-md">Sagara Shuttle</span><span class="font-label text-label-md text-light-on-surface-variant">Panel {{ staf.nama if staf else 'Operasional' }}</span></div></div>
+      <nav aria-label="Navigasi staf" class="flex flex-col gap-1">
+        {% if staf and staf.peran == 'manager' %}
         {{ item(url_for('admin_dashboard'), 'dashboard', 'Dashboard', ep == 'admin_dashboard') }}
         {{ item(url_for('admin_reservasi'), 'confirmation_number', 'Kelola Reservasi', ep == 'admin_reservasi') }}
         {{ item(url_for('admin_jadwal'), 'departure_board', 'Jadwal & Armada', ep == 'admin_jadwal') }}
+        {{ item(url_for('admin_laporan'), 'monitoring', 'Laporan', ep == 'admin_laporan') }}
+        {{ item(url_for('fo_beranda'), 'point_of_sale', 'Loket Front Office', ep.startswith('fo_')) }}
+        {% else %}
+        {{ item(url_for('fo_beranda'), 'point_of_sale', 'Beranda Loket', ep == 'fo_beranda') }}
+        {{ item(url_for('fo_pesan'), 'add_circle', 'Pesan di Loket', ep == 'fo_pesan') }}
+        {{ item(url_for('fo_reservasi'), 'confirmation_number', 'Kelola Reservasi', ep == 'fo_reservasi') }}
+        {% endif %}
       </nav></div>
     <div class="p-5 flex flex-col gap-2 border-t border-light-outline-variant">
       <a class="font-label text-label-lg text-light-primary" href="{{ url_for('home') }}">Lihat situs pelanggan</a>
-      <a class="font-label text-label-lg text-light-error" href="{{ url_for('admin_keluar') }}">Keluar</a></div>
+      <a class="font-label text-label-lg text-light-error" href="{{ url_for('staf_keluar') }}">Keluar</a></div>
   </aside>
   <div class="flex-1 min-w-0 flex flex-col">
-    <header class="sticky top-0 z-20 h-16 bg-light-surface-container-lowest border-b border-light-outline-variant px-8 flex items-center justify-between gap-4">
+    <header class="print:hidden sticky top-0 z-20 h-16 bg-light-surface-container-lowest border-b border-light-outline-variant px-8 flex items-center justify-between gap-4">
       <h1 class="font-headline text-headline-md">{% block heading %}{% endblock %}</h1>
-      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-success-container text-on-success-container"><span aria-hidden="true" class="w-1.5 h-1.5 rounded-full bg-success"></span><span class="font-label text-label-md">Terhubung ke Neon</span></span>
+      <div class="flex items-center gap-2"><span class="inline-flex items-center px-2.5 py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-md">{{ staf.nama if staf else 'Staf' }}</span><span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-success-container text-on-success-container"><span aria-hidden="true" class="w-1.5 h-1.5 rounded-full bg-success"></span><span class="font-label text-label-md">Terhubung ke Neon</span></span></div>
     </header>
     <main class="flex-1 p-8 flex flex-col gap-6">
       {% with msgs = get_flashed_messages(with_categories=true) %}{% for c, m in msgs %}<div role="alert" class="px-4 py-3 rounded font-body text-body-md {{ 'bg-success-container text-on-success-container' if c == 'ok' else 'bg-light-error-container text-light-on-error-container' }}">{{ m }}</div>{% endfor %}{% endwith %}

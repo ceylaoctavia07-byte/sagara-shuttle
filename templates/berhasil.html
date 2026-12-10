@@ -1,8 +1,6 @@
 {% extends "base_public.html" %}{% block title %}Pemesanan Berhasil{% endblock %}
 {% block content %}
 <div class="max-w-3xl mx-auto px-gutter-xl py-gutter-xl flex flex-col gap-gutter-lg">
-  <img src="{{ url_for('static', filename='img/banner-tiket.jpg') }}" alt="Pantai Pangandaran" loading="lazy"
-     class="w-full h-48 object-cover rounded-md" onerror="this.style.display='none'">
   <div class="flex flex-col gap-gutter-sm"><span class="{{ UI.ok }} self-start">Pembayaran lunas</span><h1 class="font-headline text-headline-lg">Pemesanan berhasil</h1>
     <p class="font-body text-body-md text-light-on-surface-variant">Simpan kode booking dan nomor telepon Anda untuk cek atau pembatalan.</p></div>
   <section class="{{ UI.card }} gap-gutter-lg">

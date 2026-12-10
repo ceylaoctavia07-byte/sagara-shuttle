@@ -1,26 +1,5 @@
 {% extends "base_public.html" %}{% block title %}Travel Bandung ke Pangandaran{% endblock %}
 {% block content %}
-<section class="max-w-7xl mx-auto px-gutter-xl pb-gutter-xl flex flex-col gap-gutter-lg">
-  <div>
-    <h2 class="font-headline text-headline-md">Tujuan perjalananmu</h2>
-    <p class="font-body text-body-md text-light-on-surface-variant">Beberapa tempat yang bisa dikunjungi setelah tiba di Pangandaran.</p>
-  </div>
-  <div class="grid sm:grid-cols-3 gap-gutter-md">
-    {% for foto, judul, ket in [
-      ('pantai-barat.jpg', 'Pantai Barat', 'Pantai utama dengan pasir landai dan ombak tenang.'),
-      ('green-canyon.jpg', 'Green Canyon', 'Susur sungai dengan tebing batu yang hijau.'),
-      ('pantai-senja.jpg', 'Senja di pantai', 'Waktu terbaik untuk berjalan santai di tepi laut.')] %}
-    <figure class="rounded-md overflow-hidden border border-light-outline-variant bg-light-surface-container-lowest">
-      <img src="{{ url_for('static', filename='img/' ~ foto) }}" alt="{{ judul }}" loading="lazy"
-           class="w-full aspect-[4/3] object-cover" onerror="this.style.display='none'">
-      <figcaption class="p-gutter-md">
-        <div class="font-headline text-title-md">{{ judul }}</div>
-        <div class="font-body text-body-md text-light-on-surface-variant">{{ ket }}</div>
-      </figcaption>
-    </figure>
-    {% endfor %}
-  </div>
-</section>
 <section class="max-w-7xl mx-auto px-gutter-xl py-gutter-xl grid md:grid-cols-2 gap-gutter-xl items-center">
   <div class="flex flex-col gap-gutter-lg">
     <span class="{{ UI.neutral }} self-start">{{ total_jadwal }} jadwal tersedia</span>
